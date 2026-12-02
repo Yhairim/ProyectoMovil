@@ -1,64 +1,45 @@
-import 'package:flutter/foundation.dart';
+import 'package:proyecto/core/database/database_helper.dart';
+import 'package:proyecto/features/users/models/user_model.dart';
+import 'package:proyecto/features/events/models/event_model.dart';
 
-@immutable
-class EventItem {
-  const EventItem({
-    required this.id,
-    required this.name,
-    required this.location,
-    required this.date,
-    this.description = '',
-  });
-  final String id, name, location, description;
-  final DateTime date;
-}
+class EventService {
+  final DatabaseHelper _databaseHelper = DatabaseHelper.instance;
 
-class EventService extends ChangeNotifier {
-  EventService._();
-  static final EventService instance = EventService._();
-  final List<EventItem> _events = [
-    EventItem(
-      id: '1',
-      name: 'Boda de Andrea y Luis',
-      location: 'Jardín Las Nubes',
-      date: DateTime.now().add(const Duration(days: 5)),
-      description: 'Cabina 360 en recepción',
-    ),
-    EventItem(
-      id: '2',
-      name: 'Aniversario Grupo Norte',
-      location: 'Salón Magnolia',
-      date: DateTime.now().add(const Duration(days: 12)),
-      description: 'Celebración anual',
-    ),
-  ];
-  List<EventItem> get events => List.unmodifiable(_events);
-  void save({
-    String? id,
-    required String name,
-    required String location,
-    required DateTime date,
-    required String description,
-  }) {
-    final index = id == null ? -1 : _events.indexWhere((e) => e.id == id);
-    final item = EventItem(
-      id: id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name,
-      location: location,
-      date: date,
-      description: description,
-    );
-    if (index < 0) {
-      _events.add(item);
-    } else {
-      _events[index] = item;
-    }
-    _events.sort((a, b) => a.date.compareTo(b.date));
-    notifyListeners();
+  Future<List<EventModel>> getEvents() async {
+    final db = await _databaseHelper.database;
+    final rows = await db.query('events', orderBy: 'date_iso ASC');
+    return rows.map(EventModel.fromMap).toList();
   }
 
-  void remove(String id) {
-    _events.removeWhere((e) => e.id == id);
-    notifyListeners();
+  Future<int> saveEvent({
+    required EventModel event,
+    required String requesterRole,
+  }) async {
+    _requireEventManager(requesterRole);
+    final db = await _databaseHelper.database;
+    final values = event.toMap()..remove('created_at');
+    if (event.id == null) {
+      values.remove('id');
+      values['created_at'] = DateTime.now().toIso8601String();
+      return db.insert('events', values);
+    }
+    values.remove('created_by');
+    return db.update('events', values, where: 'id = ?', whereArgs: [event.id]);
+  }
+
+  Future<int> deleteEvent({
+    required int id,
+    required String requesterRole,
+  }) async {
+    _requireEventManager(requesterRole);
+    final db = await _databaseHelper.database;
+    return db.delete('events', where: 'id = ?', whereArgs: [id]);
+  }
+
+  void _requireEventManager(String role) {
+    if (role != UserRoles.administrator &&
+        role != UserRoles.authenticatedUser) {
+      throw StateError('Este tipo de usuario no puede modificar eventos.');
+    }
   }
 }

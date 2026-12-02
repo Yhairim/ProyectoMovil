@@ -1,25 +1,30 @@
 import 'package:flutter/material.dart';
 
-import 'features/auth/screens/login_screen.dart';
+import 'package:proyecto/core/constants/app_colors.dart';
+import 'package:proyecto/features/auth/screens/auth_check_screen.dart';
 
-void main() => runApp(const YgdApp());
+void main() => runApp(const MyApp());
 
-class YgdApp extends StatelessWidget {
-  const YgdApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'YGD 360 Photo Booth',
+    title: 'CrazyPhoto 360',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF7652D6),
-        primary: const Color(0xFF7652D6),
-        secondary: const Color(0xFF3686E8),
-        surface: const Color(0xFFF8F7FC),
+        seedColor: AppColors.cyan,
+        primary: AppColors.cyan,
+        secondary: AppColors.purple,
+        surface: const Color(0xFFF7F8FC),
       ),
-      scaffoldBackgroundColor: const Color(0xFFF8F7FC),
+      scaffoldBackgroundColor: const Color(0xFFF7F8FC),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFFF7F8FC),
+        foregroundColor: AppColors.navy,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
@@ -29,6 +34,6 @@ class YgdApp extends StatelessWidget {
         ),
       ),
     ),
-    home: const LoginScreen(),
+    home: const AuthCheckScreen(),
   );
 }
